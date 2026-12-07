@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Legacy Timer">
+  <meta name="theme-color" content="#0B0F14">
+  <meta name="description" content="Temporizador del circuito de fuerza del dojo Legacy">
+  <title>Legacy Timer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <style>
+    :root {
+      --bg: #0B0F14;
+      --text: #F4F7F5;
+      --muted: #A8B3AD;
+      --faint: #7B8680;
+      --line: rgba(244, 247, 245, 0.14);
+      --btn: #1A2320;
+      --btn-border: rgba(244, 247, 245, 0.16);
+      --work-bg: #10251C;
+      --work: #3DDC97;
+      --rest-bg: #102033;
+      --rest: #6CB6FF;
+      --round-bg: #2A210E;
+      --round: #F5C14A;
+      --block-bg: #2A1A0E;
+      --block: #FF9F5A;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l));
+    }
+    button, input, select { font: inherit; color: inherit; }
+    h1 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+    }
+    .sub {
+      margin: 2px 0 12px;
+      text-align: center;
+      color: var(--faint);
+      font-size: 13px;
+    }
+    #stage {
+      border-radius: 20px;
+      padding: 18px 16px 16px;
+      border: 1px solid var(--line);
+      background: #10251C;
+      transition: background 180ms ease;
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    #phase {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--work);
+    }
+    #place {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    #clock {
+      font-size: clamp(4.4rem, 22vw, 8rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-align: center;
+      padding: 8px 0 10px;
+    }
+    #exercise {
+      text-align: center;
+      font-size: clamp(1.15rem, 4.4vw, 1.55rem);
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 4px;
+    }
+    #reps, #tip, #meta, .hint {
+      text-align: center;
+    }
+    #reps {
+      color: var(--muted);
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    #tip {
+      color: var(--faint);
+      font-size: 14px;
+      line-height: 1.4;
+      margin: 0 0 14px;
+      min-height: 1.4em;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(244, 247, 245, 0.1);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    #barFill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--work);
+    }
+    #meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .controls, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .controls button {
+      flex: 1 1 120px;
+      min-height: 56px;
+      border-radius: 14px;
+      border: 1px solid var(--btn-border);
+      background: var(--btn);
+      font-size: 16px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .controls button.primary {
+      background: var(--text);
+      color: #0B0F14;
+      border-color: var(--text);
+    }
+    .controls button:disabled {
+      opacity: 0.4;
+    }
+    .hint {
+      margin: 14px 0 0;
+      color: var(--faint);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    details {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 4px 14px 8px;
+      background: #10161A;
+    }
+    summary {
+      list-style: none;
+      cursor: pointer;
+      font-weight: 650;
+      font-size: 16px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 4px 0 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--btn-border);
+      background: #0B0F14;
+      padding: 0 12px;
+      font-size: 16px;
+    }
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      padding: 0 0 12px;
+    }
+    .toggles label {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      color: var(--text);
+      min-height: 44px;
+    }
+    input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+    }
+    input[type="text"] {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--btn-border);
+      background: #0B0F14;
+      padding: 0 12px;
+      font-size: 16px;
+    }
+    .ex-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 12px 0;
+      background: #0E1418;
+    }
+    .ex-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+    .stepper { display: flex; align-items: center; gap: 8px; }
+    .stepper button {
+      flex: 0 0 48px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--btn-border);
+      background: var(--btn);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stepper input { text-align: center; }
+    .editor-locked { opacity: 0.55; pointer-events: none; }
+    .note { color: var(--faint); font-size: 13px; line-height: 1.4; margin: 6px 0 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 0 0 16px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th { color: var(--faint); font-weight: 600; }
+    h2 {
+      font-size: 15px;
+      margin: 16px 0 8px;
+    }
+    .facts { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 8px 0 12px; }
+    body.work { --phase: var(--work); --phase-bg: var(--work-bg); }
+    body.rest, body.prep { --phase: var(--rest); --phase-bg: var(--rest-bg); }
+    body.roundRest { --phase: var(--round); --phase-bg: var(--round-bg); }
+    body.blockRest { --phase: var(--block); --phase-bg: var(--block-bg); }
+    body.done { --phase: var(--work); --phase-bg: var(--work-bg); }
+    body.work #stage, body.done #stage { background: var(--work-bg); }
+    body.rest #stage, body.prep #stage { background: var(--rest-bg); }
+    body.roundRest #stage { background: var(--round-bg); }
+    body.blockRest #stage { background: var(--block-bg); }
+    #phase { color: var(--phase, var(--work)); }
+    #barFill { background: var(--phase, var(--work)); }
+    @media (orientation: landscape) and (max-height: 540px) {
+      body { padding: calc(6px + var(--safe-t)) calc(16px + var(--safe-r)) calc(8px + var(--safe-b)) calc(16px + var(--safe-l)); }
+      .sub, #tip, .hint { display: none; }
+      .sound-note { display: block; }
+      #clock { font-size: clamp(3rem, 22vh, 5.5rem); padding: 0 0 4px; }
+      #stage { padding: 10px 14px 12px; }
+      #meta { margin-bottom: 8px; }
+      details { margin-top: 8px; }
+    }
+    @media (max-width: 520px) {
+      .fields { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="prep">
+  <h1>Legacy Timer</h1>
+  <p class="sub">Circuito de fuerza · dojo Legacy</p>
+  <div id="stage">
+    <div class="top">
+      <div id="phase">Prepárate</div>
+      <div id="place">Bloque 1 · Ronda 1 · Estación 1</div>
+    </div>
+    <div id="clock">0:10</div>
+    <div id="exercise"></div>
+    <div id="reps"></div>
+    <div id="tip"></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div id="meta">
+      <span id="remainLabel"></span>
+      <span id="phaseCount"></span>
+    </div>
+    <div class="controls">
+      <button type="button" id="btnBack">Anterior</button>
+      <button type="button" id="btnStart" class="primary">Iniciar</button>
+      <button type="button" id="btnNext">Siguiente</button>
+      <button type="button" id="btnReset">Reiniciar</button>
+    </div>
+    <div class="controls" style="margin-top:8px">
+      <button type="button" id="btnTest">Probar sonido</button>
+    </div>
+    <p class="sound-note hint" id="soundNote">En iPhone, quita el modo silencio para oír los avisos.</p>
+    <p class="hint" id="installHint">En el iPhone: toca Compartir y elige Añadir a pantalla de inicio. La pantalla se mantiene encendida durante el entrenamiento.</p>
+  </div>
+
+  <details>
+    <summary>La sesión</summary>
+    <div class="facts" id="sessionFacts"></div>
+    <p class="facts" id="sessionBlurb"></p>
+    <h2 id="block1Heading">Bloque 1</h2>
+    <table>
+      <thead><tr><th>Estación</th><th>Ejercicio</th><th>Repeticiones</th></tr></thead>
+      <tbody id="block1Body"></tbody>
+    </table>
+    <h2 id="block2Heading">Bloque 2</h2>
+    <table>
+      <thead><tr><th>Estación</th><th>Ejercicio</th><th>Repeticiones</th></tr></thead>
+      <tbody id="block2Body"></tbody>
+    </table>
+  </details>
+
+  <details>
+    <summary>Ajustes</summary>
+    <p class="facts" id="editLockNote"></p>
+    <div id="routineEditor">
+      <div class="fields">
+        <label>Rondas por bloque
+          <div class="stepper">
+            <button type="button" class="js-step" data-step="roundsPerBlock" data-delta="-1">−1</button>
+            <input id="roundsPerBlock" type="number" inputmode="numeric" min="1" max="10" value="3">
+            <button type="button" class="js-step" data-step="roundsPerBlock" data-delta="1">+1</button>
+          </div>
+        </label>
+        <label>Descanso entre rondas (s)
+          <div class="stepper">
+            <button type="button" class="js-step" data-step="roundRestSec" data-delta="-5">−5</button>
+            <input id="roundRestSec" type="number" inputmode="numeric" min="0" max="600" value="60">
+            <button type="button" class="js-step" data-step="roundRestSec" data-delta="5">+5</button>
+          </div>
+        </label>
+        <label>Descanso entre bloques (s)
+          <div class="stepper">
+            <button type="button" class="js-step" data-step="blockRestSec" data-delta="-5">−5</button>
+            <input id="blockRestSec" type="number" inputmode="numeric" min="0" max="600" value="180">
+            <button type="button" class="js-step" data-step="blockRestSec" data-delta="5">+5</button>
+          </div>
+        </label>
+        <label>Cuenta Prepárate (s)
+          <div class="stepper">
+            <button type="button" class="js-step" data-step="prepSec" data-delta="-5">−5</button>
+            <input id="prepSec" type="number" inputmode="numeric" min="0" max="600" value="10">
+            <button type="button" class="js-step" data-step="prepSec" data-delta="5">+5</button>
+          </div>
+        </label>
+      </div>
+      <div class="toggles">
+        <label><input id="prepOn" type="checkbox" checked> Cuenta Prepárate al inicio</label>
+      </div>
+      <div class="ex-card">
+        <h3>Aplicar a todos</h3>
+        <div class="fields">
+          <label>Trabajo (s)<input id="applyWork" type="number" inputmode="numeric" min="0" max="600" value="40" placeholder="40"></label>
+          <label>Descanso después (s)<input id="applyRest" type="number" inputmode="numeric" min="0" max="600" value="30" placeholder="30"></label>
+        </div>
+        <div class="controls">
+          <button type="button" id="btnApplyAll">Aplicar a todos</button>
+        </div>
+      </div>
+      <div id="exerciseList"></div>
+      <div class="controls">
+        <button type="button" id="btnRestore">Restaurar rutina original</button>
+      </div>
+      <p class="note" id="persistNote"></p>
+    </div>
+    <div class="toggles">
+      <label><input id="soundOn" type="checkbox" checked> Sonido</label>
+      <label><input id="voiceOn" type="checkbox" checked> Anunciar con voz</label>
+    </div>
+  </details>
+
+  <script>
+    const STORAGE_KEY = "legacy-timer-routine-v1";
+
+    const DEFAULT_EXERCISES = [
+      { id: "b1s1", block: 1, station: 1, name: "Sentadilla trasera con barra", tip: "Saca la barra del rack, baja hasta paralelo o un poco más.", reps: "8, 6 y 4", repsRound1: "8", repsRound2: "6", repsRound3: "4", workSec: 40, restAfterSec: 30 },
+      { id: "b1s2", block: 1, station: 2, name: "Zenkutsu con banda a la cintura", tip: "Banda anclada atrás, paso explosivo al frente, sostén 1 s, vuelve; alterna piernas.", reps: "5 por lado", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b1s3", block: 1, station: 3, name: "Shiko dachi con tubo con peso", tip: "Desde postura baja, sube el tubo en diagonal sobre la cabeza alternando derecha e izquierda.", reps: "6", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b1s4", block: 1, station: 4, name: "Depth drop", tip: "Sube al cajón caminando, déjate caer, aterriza con ambos pies y absorbe en sentadilla.", reps: "5", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b2s1", block: 2, station: 1, name: "Press alterno con mancuernas en banco", tip: "Una mancuerna arriba fija mientras la otra baja al pecho.", reps: "8 por lado", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b2s2", block: 2, station: 2, name: "Remo a una mano con mancuerna", tip: "Pie adelante, mano libre en el muslo, espalda plana.", reps: "8 por lado", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b2s3", block: 2, station: 3, name: "Gyaku-tsuki con banda en zenkutsu", tip: "Golpe explosivo, sostén 1 s, vuelve controlado.", reps: "2 series de 5 por lado", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+      { id: "b2s4", block: 2, station: 4, name: "Abdominales con disco", tip: "Brazos estirados, disco sobre la cabeza arriba.", reps: "Rx (peso que marque el entrenador)", repsRound1: "", repsRound2: "", repsRound3: "", workSec: 40, restAfterSec: 30 },
+    ];
+
+    const DEFAULT_ROUTINE = {
+      roundsPerBlock: 3, roundRestSec: 60, blockRestSec: 180, prepSec: 10, prepOn: true,
+      exercises: DEFAULT_EXERCISES,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      phase: $("phase"),
+      place: $("place"),
+      clock: $("clock"),
+      exercise: $("exercise"),
+      reps: $("reps"),
+      tip: $("tip"),
+      barFill: $("barFill"),
+      remainLabel: $("remainLabel"),
+      phaseCount: $("phaseCount"),
+      btnBack: $("btnBack"),
+      btnStart: $("btnStart"),
+      btnNext: $("btnNext"),
+      btnReset: $("btnReset"),
+      sessionFacts: $("sessionFacts"),
+      sessionBlurb: $("sessionBlurb"),
+      block1Heading: $("block1Heading"),
+      block2Heading: $("block2Heading"),
+      block1Body: $("block1Body"),
+      block2Body: $("block2Body"),
+      roundsPerBlock: $("roundsPerBlock"),
+      roundRestSec: $("roundRestSec"),
+      blockRestSec: $("blockRestSec"),
+      prepSec: $("prepSec"),
+      prepOn: $("prepOn"),
+      soundOn: $("soundOn"),
+      voiceOn: $("voiceOn"),
+      btnTest: $("btnTest"),
+      applyWork: $("applyWork"),
+      applyRest: $("applyRest"),
+      btnApplyAll: $("btnApplyAll"),
+      btnRestore: $("btnRestore"),
+      exerciseList: $("exerciseList"),
+      routineEditor: $("routineEditor"),
+      persistNote: $("persistNote"),
+      editLockNote: $("editLockNote"),
+    };
+
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let wakeLock = null;
+    let status = "idle";
+    let index = 0;
+    let remainingMs = 0;
+    let endsAt = 0;
+    let segments = [];
+    let totalSec = 0;
+    let lastBeep = -1;
+    let timerId = null;
+    let persistOk = false;
+    let currentRoutine = cloneRoutine(DEFAULT_ROUTINE);
+
+    function parseSeconds(raw, fallback) {
+      const n = Number.parseInt(String(raw), 10);
+      if (!Number.isFinite(n) || n < 0) return fallback;
+      return Math.min(600, n);
+    }
+
+    function clampSec(value) {
+      if (!Number.isFinite(value) || value < 0) return 0;
+      return Math.min(600, Math.round(value));
+    }
+
+    function clampRounds(value) {
+      if (!Number.isFinite(value) || value < 1) return 1;
+      return Math.min(10, Math.round(value));
+    }
+
+    function cloneRoutine(routine) {
+      return Object.assign({}, routine, {
+        exercises: routine.exercises.map(function (item) { return Object.assign({}, item); }),
+      });
+    }
+
+    function storageAvailable() {
+      try {
+        if (typeof localStorage === "undefined") return false;
+        const key = STORAGE_KEY + "-probe";
+        localStorage.setItem(key, "1");
+        localStorage.removeItem(key);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function loadRoutine() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.exercises) || data.exercises.length !== 8) return null;
+        const exercises = DEFAULT_EXERCISES.map(function (fallback, i) {
+          const item = data.exercises[i] || fallback;
+          const name = typeof item.name === "string" && item.name.trim() ? item.name.trim() : fallback.name;
+          return Object.assign({}, fallback, {
+            name: name,
+            reps: typeof item.reps === "string" ? item.reps : fallback.reps,
+            repsRound1: typeof item.repsRound1 === "string" ? item.repsRound1 : fallback.repsRound1,
+            repsRound2: typeof item.repsRound2 === "string" ? item.repsRound2 : fallback.repsRound2,
+            repsRound3: typeof item.repsRound3 === "string" ? item.repsRound3 : fallback.repsRound3,
+            workSec: parseSeconds(String(item.workSec), fallback.workSec),
+            restAfterSec: parseSeconds(String(item.restAfterSec), fallback.restAfterSec),
+          });
+        });
+        return {
+          roundsPerBlock: clampRounds(Number(data.roundsPerBlock)),
+          roundRestSec: parseSeconds(String(data.roundRestSec), DEFAULT_ROUTINE.roundRestSec),
+          blockRestSec: parseSeconds(String(data.blockRestSec), DEFAULT_ROUTINE.blockRestSec),
+          prepSec: parseSeconds(String(data.prepSec), DEFAULT_ROUTINE.prepSec),
+          prepOn: data.prepOn !== false,
+          exercises: exercises,
+        };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function saveRoutine(routine) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(routine)); } catch (err) {}
+    }
+
+    function clearRoutineStorage() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+    }
+
+    function formatClock(totalSecValue) {
+      const s = Math.max(0, Math.ceil(totalSecValue));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return m + ":" + String(r).padStart(2, "0");
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      if (m === 0) return r + " s";
+      if (r === 0) return m + " min";
+      return m + " min " + r + " s";
+    }
+
+    function speakDuration(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      const minutes = m === 0 ? "" : m === 1 ? "un minuto" : m + " minutos";
+      if (m > 0 && r === 0) return minutes;
+      if (m > 0) return minutes + " y " + r + " segundos";
+      return r + " segundos";
+    }
+
+    function repsLabel(reps) {
+      const text = String(reps || "").trim();
+      if (!text) return "";
+      if (text === "Rx (peso que marque el entrenador)") return text;
+      if (text.includes("por lado") || text.includes("series")) return text;
+      return text + " repeticiones";
+    }
+
+    function repsFor(exercise, round) {
+      const byRound = round === 1 ? exercise.repsRound1 : round === 2 ? exercise.repsRound2 : round === 3 ? exercise.repsRound3 : "";
+      const chosen = String(byRound || "").trim() ? String(byRound).trim() : String(exercise.reps || "").trim();
+      return repsLabel(chosen);
+    }
+
+    function repsSummary(exercise, rounds) {
+      const count = Math.min(3, rounds);
+      const values = [];
+      for (let round = 1; round <= count; round++) values.push(repsFor(exercise, round) || "—");
+      if (values.every(function (value) { return value === values[0]; })) return values[0];
+      return values.join(", ") + " (por ronda)";
+    }
+
+    function phaseLabel(kind) {
+      if (kind === "prep") return "Prepárate";
+      if (kind === "work") return "Trabajo";
+      if (kind === "rest") return "Descanso";
+      if (kind === "roundRest") return "Descanso entre rondas";
+      if (kind === "blockRest") return "Descanso entre bloques";
+      return "Sesión terminada";
+    }
+
+    function tipForExercise(name) {
+      const list = currentRoutine && currentRoutine.exercises ? currentRoutine.exercises : DEFAULT_EXERCISES;
+      const found = list.find(function (item) { return item.name === name; });
+      return found ? found.tip : "";
+    }
+
+    function buildSegments(routine) {
+      const list = [];
+      const rounds = clampRounds(routine.roundsPerBlock);
+      const workStations = [];
+      for (let block = 1; block <= 2; block++) {
+        const exercises = routine.exercises.filter(function (item) { return item.block === block; })
+          .slice().sort(function (a, b) { return a.station - b.station; });
+        for (let round = 1; round <= rounds; round++) {
+          exercises.forEach(function (exercise, stationIndex) {
+            const lastInRound = stationIndex === exercises.length - 1;
+            workStations.push({
+              block: block,
+              round: round,
+              station: exercise.station,
+              exercise: (exercise.name || "").trim() || ("Estación " + exercise.station),
+              reps: repsFor(exercise, round),
+              tip: exercise.tip,
+              workSec: clampSec(exercise.workSec),
+              restAfterSec: clampSec(exercise.restAfterSec),
+              lastInRound: lastInRound,
+              lastInBlock: lastInRound && round === rounds,
+            });
+          });
+        }
+      }
+
+      function pushSeg(kind, duration, current, nextIndex) {
+        const next = workStations[nextIndex];
+        list.push({
+          kind: kind,
+          duration: duration,
+          block: current.block,
+          round: current.round,
+          station: current.station,
+          exercise: current.exercise,
+          reps: current.reps,
+          tip: current.tip,
+          nextExercise: next ? next.exercise : "",
+          nextReps: next ? next.reps : "",
+          nextTip: next ? next.tip : "",
+        });
+      }
+
+      if (routine.prepOn && routine.prepSec > 0 && workStations[0]) {
+        const first = workStations[0];
+        list.push({
+          kind: "prep",
+          duration: routine.prepSec,
+          block: first.block,
+          round: first.round,
+          station: first.station,
+          exercise: first.exercise,
+          reps: first.reps,
+          tip: first.tip,
+          nextExercise: first.exercise,
+          nextReps: first.reps,
+          nextTip: first.tip,
+        });
+      }
+
+      workStations.forEach(function (current, i) {
+        if (current.workSec > 0) pushSeg("work", current.workSec, current, i + 1);
+        const next = workStations[i + 1];
+        if (!next) return;
+        if (current.lastInBlock) {
+          if (routine.blockRestSec > 0) pushSeg("blockRest", routine.blockRestSec, current, i + 1);
+        } else if (current.lastInRound) {
+          if (routine.roundRestSec > 0) pushSeg("roundRest", routine.roundRestSec, current, i + 1);
+        } else if (current.restAfterSec > 0) {
+          pushSeg("rest", current.restAfterSec, current, i + 1);
+        }
+      });
+      return list;
+    }
+
+    function unlockAudio() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (!audioUnlocked && audioCtx) {
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+        audioUnlocked = true;
+      }
+      return audioCtx;
+    }
+
+    function beep(frequency, durationSec, gainValue, force) {
+      if (!force && els.soundOn && !els.soundOn.checked) return;
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = frequency;
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainValue, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.04);
+    }
+
+    function playCountdownBeep(second, kind, force) {
+      if (kind === "work") {
+        if (second === 3) beep(988, 0.16, 0.7, force);
+        else if (second === 2) beep(880, 0.18, 0.74, force);
+        else if (second === 1) beep(784, 0.2, 0.78, force);
+        return;
+      }
+      if (second === 5) beep(784, 0.16, 0.62, force);
+      else if (second === 4) beep(880, 0.16, 0.65, force);
+      else if (second === 3) beep(1174, 0.2, 0.75, force);
+      else if (second === 2) beep(1319, 0.2, 0.78, force);
+      else if (second === 1) beep(1480, 0.22, 0.8, force);
+    }
+
+    function playGoTone(force) {
+      beep(1319, 0.18, 0.75, force);
+      setTimeout(() => beep(1760, 0.5, 0.8, force), 160);
+    }
+
+    function playStopTone(force) {
+      beep(392, 0.55, 0.75, force);
+      setTimeout(() => beep(262, 0.45, 0.7, force), 280);
+    }
+
+    function pickSpanishVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = speechSynthesis.getVoices();
+      const langOf = (voice) => voice.lang.toLowerCase();
+      return (
+        voices.find((voice) => langOf(voice).startsWith("es-mx")) ||
+        voices.find((voice) => langOf(voice).startsWith("es-es")) ||
+        voices.find((voice) => langOf(voice).startsWith("es")) ||
+        null
+      );
+    }
+
+    function speak(text) {
+      if (!els.voiceOn.checked || !window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "es-ES";
+      utterance.rate = 1.05;
+      const voice = pickSpanishVoice();
+      if (voice) utterance.voice = voice;
+      speechSynthesis.speak(utterance);
+    }
+
+    function announce(segment, done) {
+      if (done) {
+        speak("Sesión terminada.");
+        return;
+      }
+      if (!segment) return;
+      if (segment.kind === "prep") {
+        speak("Prepárate. Bloque " + segment.block + ". Ronda " + segment.round + ". Siguiente: " + segment.nextExercise + ", " + segment.nextReps + ".");
+        return;
+      }
+      if (segment.kind === "work") {
+        let text = "¡Ya!";
+        if (segment.station === 1) {
+          text = segment.round === 1
+            ? "¡Ya! Bloque " + segment.block + ". Ronda " + segment.round + "."
+            : "¡Ya! Ronda " + segment.round + ".";
+        }
+        speak(text);
+        return;
+      }
+      if (segment.nextExercise) {
+        speak("Descanso. Siguiente: " + segment.nextExercise + ", " + segment.nextReps + ".");
+        return;
+      }
+      speak("Descanso.");
+    }
+
+    function speakCountdown(second) {
+      if (second === 3) speak("tres");
+      else if (second === 2) speak("dos");
+      else if (second === 1) speak("uno");
+    }
+
+    async function requestWakeLock() {
+      try {
+        if (!navigator.wakeLock) return;
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => {});
+      } catch (err) {
+        wakeLock = null;
+      }
+    }
+
+    async function releaseWakeLock() {
+      const lock = wakeLock;
+      wakeLock = null;
+      if (lock) {
+        try { await lock.release(); } catch (err) {}
+      }
+    }
+
+    function elapsedSecNow() {
+      if (status === "done") return totalSec;
+      const done = segments.slice(0, index).reduce((sum, seg) => sum + seg.duration, 0);
+      const current = segments[index];
+      const used = current ? current.duration - remainingMs / 1000 : 0;
+      return done + used;
+    }
+
+    function render() {
+      const current = status === "done" ? null : segments[index];
+      const kind = status === "done" ? "done" : current ? current.kind : "prep";
+      document.body.className = kind;
+      els.phase.textContent = status === "done" ? "Sesión terminada" : phaseLabel(kind);
+      els.place.textContent = status === "done"
+        ? "Circuito completo"
+        : current
+          ? "Bloque " + current.block + " · Ronda " + current.round + " · Estación " + current.station
+          : "";
+      els.clock.textContent = status === "done" ? "0:00" : formatClock(remainingMs / 1000);
+      if (status === "done") {
+        els.exercise.textContent = "Buen trabajo";
+        els.reps.textContent = "Toca Reiniciar para repetir el circuito";
+        els.tip.textContent = "";
+      } else if (!current) {
+        els.exercise.textContent = "";
+        els.reps.textContent = "";
+        els.tip.textContent = "";
+      } else if (kind === "work" || kind === "prep") {
+        els.exercise.textContent = current.exercise;
+        els.reps.textContent = current.reps;
+        els.tip.textContent = current.tip;
+      } else {
+        els.exercise.textContent = current.nextExercise ? "Siguiente: " + current.nextExercise : current.exercise;
+        els.reps.textContent = current.nextReps || current.reps;
+        els.tip.textContent = current.nextTip || tipForExercise(current.nextExercise);
+      }
+      const remainingTotal = Math.max(0, totalSec - elapsedSecNow());
+      const progress = totalSec > 0 ? Math.min(1, elapsedSecNow() / totalSec) : 0;
+      els.barFill.style.width = (Math.round(progress * 1000) / 10) + "%";
+      els.remainLabel.textContent = (status === "idle" ? "Duración total: " : "Quedan: ") +
+        (status === "idle" ? formatDuration(totalSec) : formatDuration(remainingTotal));
+      const phaseNum = status === "done" ? segments.length : Math.min(segments.length, index + 1);
+      els.phaseCount.textContent = phaseNum + " / " + segments.length + " fases" +
+        (status === "paused" ? " · En pausa" : "");
+      els.btnStart.textContent = status === "running" ? "Pausa" : status === "paused" ? "Reanudar" : "Iniciar";
+      els.btnBack.disabled = status === "idle";
+      els.btnNext.disabled = status === "done";
+      els.btnReset.disabled = status === "idle";
+      updateOverview();
+      setEditorLocked(status === "running" || status === "paused");
+    }
+
+    function rebuildIfIdle() {
+      if (status !== "idle") return;
+      segments = buildSegments(currentRoutine);
+      totalSec = segments.reduce((sum, seg) => sum + seg.duration, 0);
+      index = 0;
+      remainingMs = (segments[0] ? segments[0].duration : 0) * 1000;
+      lastBeep = -1;
+      render();
+    }
+
+    function stopTicker() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function finishSession() {
+      stopTicker();
+      status = "done";
+      remainingMs = 0;
+      releaseWakeLock();
+      playStopTone();
+      announce(null, true);
+      render();
+    }
+
+    function startSegment(nextIndex, running) {
+      if (nextIndex >= segments.length) {
+        finishSession();
+        return;
+      }
+      const seg = segments[nextIndex];
+      index = nextIndex;
+      remainingMs = seg.duration * 1000;
+      lastBeep = -1;
+      if (running) {
+        endsAt = Date.now() + remainingMs;
+        status = "running";
+        const prev = nextIndex > 0 ? segments[nextIndex - 1] : undefined;
+        if (seg.kind === "work") playGoTone();
+        else if (prev && prev.kind === "work") playStopTone();
+        announce(seg, false);
+        startTicker();
+        requestWakeLock();
+      } else {
+        stopTicker();
+        status = "paused";
+        releaseWakeLock();
+      }
+      render();
+    }
+
+    function tick() {
+      if (status !== "running") return;
+      remainingMs = Math.max(0, endsAt - Date.now());
+      const current = segments[index];
+      const sec = Math.ceil(remainingMs / 1000);
+      if (current && lastBeep !== sec && remainingMs > 0) {
+        const isRestOrPrep = current.kind !== "work";
+        const inWindow = isRestOrPrep ? sec >= 1 && sec <= 5 : sec >= 1 && sec <= 3;
+        if (inWindow) {
+          lastBeep = sec;
+          playCountdownBeep(sec, current.kind);
+          if (isRestOrPrep && sec >= 1 && sec <= 3) speakCountdown(sec);
+        }
+      }
+      if (remainingMs <= 0) {
+        startSegment(index + 1, true);
+        return;
+      }
+      render();
+    }
+
+    function startTicker() {
+      stopTicker();
+      timerId = setInterval(tick, 100);
+      tick();
+    }
+
+    function onStartPause() {
+      unlockAudio();
+      if (status === "running") {
+        remainingMs = Math.max(0, endsAt - Date.now());
+        status = "paused";
+        stopTicker();
+        releaseWakeLock();
+        render();
+        return;
+      }
+      if (status === "done" || status === "idle") {
+        startSegment(0, true);
+        return;
+      }
+      endsAt = Date.now() + remainingMs;
+      status = "running";
+      startTicker();
+      requestWakeLock();
+      render();
+    }
+
+    function onReset() {
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      stopTicker();
+      releaseWakeLock();
+      status = "idle";
+      rebuildIfIdle();
+    }
+
+    function onSkipForward() {
+      unlockAudio();
+      if (status === "done") return;
+      if (status === "idle") {
+        startSegment(1, false);
+        return;
+      }
+      startSegment(index + 1, status === "running");
+    }
+
+    function onSkipBack() {
+      unlockAudio();
+      if (status === "idle") return;
+      if (status === "done") {
+        const last = segments.length - 1;
+        if (last >= 0) startSegment(last, false);
+        return;
+      }
+      const current = segments[index];
+      const nearStart = current && remainingMs / 1000 > current.duration - 2;
+      const target = nearStart && index > 0 ? index - 1 : index;
+      startSegment(target, status === "running");
+    }
+
+    function fillBlockTable(body, block, routine) {
+      body.innerHTML = "";
+      routine.exercises.filter(function (item) { return item.block === block; }).forEach(function (item) {
+        const tr = document.createElement("tr");
+        [String(item.station), item.name, repsSummary(item, routine.roundsPerBlock)].forEach(function (text) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    function updateOverview() {
+      const routine = currentRoutine;
+      const roundsWord = routine.roundsPerBlock === 1 ? "ronda" : "rondas";
+      const prepNote = routine.prepOn && routine.prepSec > 0
+        ? formatDuration(totalSec) + " (incluye " + formatDuration(routine.prepSec) + " de Prepárate)"
+        : formatDuration(totalSec);
+      els.sessionFacts.textContent =
+        "Rondas por bloque: " + routine.roundsPerBlock +
+        ". Descanso entre rondas: " + formatDuration(routine.roundRestSec) +
+        ". Entre bloques: " + formatDuration(routine.blockRestSec) +
+        ". Duración total: " + prepNote + ".";
+      els.sessionBlurb.textContent =
+        routine.roundsPerBlock + " " + roundsWord + " en cada bloque. El descanso entre rondas entra después de la última estación, en lugar del descanso de ese ejercicio. Al terminar el bloque 1 hay " +
+        formatDuration(routine.blockRestSec) + " de descanso, sin el descanso extra entre rondas. La sesión acaba al terminar el último ejercicio.";
+      els.block1Heading.textContent = "Bloque 1 — " + routine.roundsPerBlock + " " + roundsWord;
+      els.block2Heading.textContent = "Bloque 2 — " + routine.roundsPerBlock + " " + roundsWord;
+      fillBlockTable(els.block1Body, 1, routine);
+      fillBlockTable(els.block2Body, 2, routine);
+    }
+
+    function setEditorLocked(locked) {
+      if (!els.routineEditor) return;
+      els.routineEditor.classList.toggle("editor-locked", locked);
+      els.routineEditor.querySelectorAll("input, button").forEach(function (node) {
+        node.disabled = locked;
+      });
+      els.editLockNote.textContent = locked
+        ? "Pausa o reinicia el temporizador para editar la rutina."
+        : "Puedes cambiar el nombre, las repeticiones, el tiempo de trabajo y el descanso después de cada ejercicio. La duración total se actualiza al momento.";
+    }
+
+    function buildExerciseCards() {
+      els.exerciseList.innerHTML = "";
+      DEFAULT_EXERCISES.forEach(function (exercise) {
+        const card = document.createElement("div");
+        card.className = "ex-card";
+        card.setAttribute("data-id", exercise.id);
+        card.innerHTML =
+          "<h3>Bloque " + exercise.block + " · Estación " + exercise.station + "</h3>" +
+          "<label>Nombre<input type=\"text\" data-field=\"name\" placeholder=\"Nombre del ejercicio\"></label>" +
+          "<label>Repeticiones<input type=\"text\" data-field=\"reps\" placeholder=\"8 por lado\"></label>" +
+          "<div class=\"fields\">" +
+            "<label>Ronda 1<input type=\"text\" data-field=\"repsRound1\" placeholder=\"Opcional\"></label>" +
+            "<label>Ronda 2<input type=\"text\" data-field=\"repsRound2\" placeholder=\"Opcional\"></label>" +
+            "<label>Ronda 3<input type=\"text\" data-field=\"repsRound3\" placeholder=\"Opcional\"></label>" +
+          "</div>" +
+          "<div class=\"fields\">" +
+            "<label>Tiempo de trabajo (s)<div class=\"stepper\">" +
+              "<button type=\"button\" class=\"js-ex-step\" data-field=\"workSec\" data-delta=\"-5\">−5</button>" +
+              "<input type=\"number\" inputmode=\"numeric\" min=\"0\" max=\"600\" data-field=\"workSec\">" +
+              "<button type=\"button\" class=\"js-ex-step\" data-field=\"workSec\" data-delta=\"5\">+5</button>" +
+            "</div></label>" +
+            "<label>Descanso después (s)<div class=\"stepper\">" +
+              "<button type=\"button\" class=\"js-ex-step\" data-field=\"restAfterSec\" data-delta=\"-5\">−5</button>" +
+              "<input type=\"number\" inputmode=\"numeric\" min=\"0\" max=\"600\" data-field=\"restAfterSec\">" +
+              "<button type=\"button\" class=\"js-ex-step\" data-field=\"restAfterSec\" data-delta=\"5\">+5</button>" +
+            "</div></label>" +
+          "</div>" +
+          (exercise.station === 4
+            ? "<p class=\"note\">En la última estación de la ronda se usa el descanso entre rondas o entre bloques, no este valor.</p>"
+            : "");
+        els.exerciseList.appendChild(card);
+      });
+    }
+
+    function applyRoutineToForm(routine) {
+      els.roundsPerBlock.value = String(routine.roundsPerBlock);
+      els.roundRestSec.value = String(routine.roundRestSec);
+      els.blockRestSec.value = String(routine.blockRestSec);
+      els.prepSec.value = String(routine.prepSec);
+      els.prepOn.checked = routine.prepOn;
+      routine.exercises.forEach(function (exercise) {
+        const card = els.exerciseList.querySelector('[data-id="' + exercise.id + '"]');
+        if (!card) return;
+        card.querySelector('[data-field="name"]').value = exercise.name;
+        card.querySelector('[data-field="reps"]').value = exercise.reps;
+        card.querySelector('[data-field="repsRound1"]').value = exercise.repsRound1;
+        card.querySelector('[data-field="repsRound2"]').value = exercise.repsRound2;
+        card.querySelector('[data-field="repsRound3"]').value = exercise.repsRound3;
+        card.querySelector('[data-field="workSec"]').value = String(exercise.workSec);
+        card.querySelector('[data-field="restAfterSec"]').value = String(exercise.restAfterSec);
+      });
+    }
+
+    function readRoutineFromForm() {
+      const exercises = DEFAULT_EXERCISES.map(function (fallback) {
+        const card = els.exerciseList.querySelector('[data-id="' + fallback.id + '"]');
+        if (!card) return Object.assign({}, fallback);
+        return Object.assign({}, fallback, {
+          name: card.querySelector('[data-field="name"]').value,
+          reps: card.querySelector('[data-field="reps"]').value,
+          repsRound1: card.querySelector('[data-field="repsRound1"]').value,
+          repsRound2: card.querySelector('[data-field="repsRound2"]').value,
+          repsRound3: card.querySelector('[data-field="repsRound3"]').value,
+          workSec: parseSeconds(card.querySelector('[data-field="workSec"]').value, fallback.workSec),
+          restAfterSec: parseSeconds(card.querySelector('[data-field="restAfterSec"]').value, fallback.restAfterSec),
+        });
+      });
+      return {
+        roundsPerBlock: clampRounds(Number(els.roundsPerBlock.value)),
+        roundRestSec: parseSeconds(els.roundRestSec.value, 60),
+        blockRestSec: parseSeconds(els.blockRestSec.value, 180),
+        prepSec: parseSeconds(els.prepSec.value, 10),
+        prepOn: els.prepOn.checked,
+        exercises: exercises,
+      };
+    }
+
+    function commitRoutine() {
+      if (status === "running" || status === "paused") return;
+      currentRoutine = readRoutineFromForm();
+      if (persistOk) saveRoutine(currentRoutine);
+      rebuildIfIdle();
+      updateOverview();
+    }
+
+    function bindEditor() {
+      ["roundsPerBlock", "roundRestSec", "blockRestSec", "prepSec", "prepOn"].forEach(function (id) {
+        els[id].addEventListener("input", commitRoutine);
+        els[id].addEventListener("change", commitRoutine);
+      });
+      els.exerciseList.addEventListener("input", commitRoutine);
+      els.exerciseList.addEventListener("change", commitRoutine);
+      els.routineEditor.addEventListener("click", function (event) {
+        const step = event.target.closest(".js-step");
+        if (step) {
+          const id = step.getAttribute("data-step");
+          const delta = Number(step.getAttribute("data-delta"));
+          const input = els[id];
+          const next = id === "roundsPerBlock"
+            ? clampRounds(Number(input.value) + delta)
+            : clampSec(Number(input.value) + delta);
+          input.value = String(next);
+          commitRoutine();
+          return;
+        }
+        const exStep = event.target.closest(".js-ex-step");
+        if (exStep) {
+          const field = exStep.getAttribute("data-field");
+          const delta = Number(exStep.getAttribute("data-delta"));
+          const card = exStep.closest(".ex-card");
+          const input = card.querySelector('[data-field="' + field + '"]');
+          input.value = String(clampSec(Number(input.value) + delta));
+          commitRoutine();
+        }
+      });
+      els.btnApplyAll.addEventListener("click", function () {
+        if (status === "running" || status === "paused") return;
+        const workSec = parseSeconds(els.applyWork.value, 40);
+        const restAfterSec = parseSeconds(els.applyRest.value, 30);
+        DEFAULT_EXERCISES.forEach(function (exercise) {
+          const card = els.exerciseList.querySelector('[data-id="' + exercise.id + '"]');
+          if (!card) return;
+          card.querySelector('[data-field="workSec"]').value = String(workSec);
+          card.querySelector('[data-field="restAfterSec"]').value = String(restAfterSec);
+        });
+        commitRoutine();
+      });
+      els.btnRestore.addEventListener("click", function () {
+        if (status === "running" || status === "paused") return;
+        currentRoutine = cloneRoutine(DEFAULT_ROUTINE);
+        applyRoutineToForm(currentRoutine);
+        if (persistOk) clearRoutineStorage();
+        rebuildIfIdle();
+        updateOverview();
+      });
+    }
+
+    function firstGestureUnlock() {
+      unlockAudio();
+      if (window.speechSynthesis) speechSynthesis.getVoices();
+    }
+
+    function onTestSound() {
+      firstGestureUnlock();
+      const restKind = "rest";
+      [5, 4, 3, 2, 1].forEach((sec, i) => {
+        setTimeout(() => {
+          playCountdownBeep(sec, restKind, true);
+          if (sec <= 3) speakCountdown(sec);
+        }, i * 700);
+      });
+      setTimeout(() => {
+        playGoTone(true);
+        speak("¡Ya!");
+      }, 5 * 700);
+    }
+
+    els.btnStart.addEventListener("click", () => { firstGestureUnlock(); onStartPause(); });
+    els.btnReset.addEventListener("click", () => { firstGestureUnlock(); onReset(); });
+    els.btnNext.addEventListener("click", () => { firstGestureUnlock(); onSkipForward(); });
+    els.btnBack.addEventListener("click", () => { firstGestureUnlock(); onSkipBack(); });
+    els.btnTest.addEventListener("click", () => { onTestSound(); });
+    document.addEventListener("pointerdown", firstGestureUnlock, { once: true });
+
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && status === "running") {
+        requestWakeLock();
+        remainingMs = Math.max(0, endsAt - Date.now());
+        if (remainingMs <= 0) startSegment(index + 1, true);
+        else render();
+      }
+    });
+
+    if (window.speechSynthesis) {
+      speechSynthesis.getVoices();
+      speechSynthesis.addEventListener("voiceschanged", () => speechSynthesis.getVoices());
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    persistOk = storageAvailable();
+    els.persistNote.textContent = persistOk
+      ? "Los cambios se guardan en este dispositivo."
+      : "Los cambios se mantienen mientras esta página siga abierta; no se pudieron guardar en el dispositivo.";
+    buildExerciseCards();
+    const loaded = persistOk ? loadRoutine() : null;
+    currentRoutine = loaded || cloneRoutine(DEFAULT_ROUTINE);
+    applyRoutineToForm(currentRoutine);
+    bindEditor();
+    rebuildIfIdle();
+  </script>
+</body>
+</html>
